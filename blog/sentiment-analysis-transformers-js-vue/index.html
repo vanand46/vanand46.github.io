@@ -50,11 +50,11 @@
   <main class="article-body">
     <div class="container" style="max-width: 720px;">
       <div class="article-content">
-        <p>This project runs a sentiment analysis ML model completely inside the browser using
-          <strong>Transformers.js</strong> and <strong>Vue.js</strong>. No backend, no API keys, no server costs. A Web
-          Worker keeps the Vue UI responsive while the model processes news headlines.</p>
+        <p>Hello everyone! Today we will learn how to run a sentiment analysis ML model completely inside the browser using
+          <strong>Transformers.js</strong> and <strong>Vue.js</strong>. So basically, there is no backend, no API keys needed, and absolutely no server costs. We are also using a Web Worker so that our Vue UI remains smooth and does not freeze while the model is processing the news headlines.</p>
 
-        <p style="margin-top: 2rem;"><strong>1. Web Worker Setup (worker.js)</strong></p>
+        <p style="margin-top: 2rem;"><strong>1. Setting up our Web Worker (worker.js)</strong></p>
+        <p>First, we need to create a worker file. What we are doing here is downloading the Hugging Face model and passing our text to it.</p>
         <pre
           style="background: #1f2937; color: #e5e7eb; padding: 1rem; border-radius: 8px; overflow-x: auto; margin: 1rem 0; font-family: monospace; font-size: 13.5px; line-height: 1.6;"><code>import { pipeline } from '@huggingface/transformers';
 
@@ -64,60 +64,49 @@ let classifier = await pipeline(
 );
 
 self.addEventListener('message', async (event) => {
-  let result = await classifier(event.data.text);
+  const result = await classifier(event.data.text);
   self.postMessage(result);
 });</code></pre>
 
-        <p style="margin-top: 2rem;"><strong>2. Vue.js Implementation (App.vue)</strong></p>
+        <p style="margin-top: 2rem;"><strong>2. Creating the Vue.js UI (App.vue)</strong></p>
+        <p>Next, we will build our UI. Please note that we are using <code>import.meta.url</code> and <code>type: 'module'</code> so that Vite bundles our worker properly and supports ES module imports inside the worker. We have also added a nice loader and strict TypeScript typings!</p>
         <pre
-          style="background: #1f2937; color: #e5e7eb; padding: 1rem; border-radius: 8px; overflow-x: auto; margin: 1rem 0; font-family: monospace; font-size: 13.5px; line-height: 1.6;"><code>&lt;script setup&gt;
-import { ref, onMounted } from 'vue'
+          style="background: #1f2937; color: #e5e7eb; padding: 1rem; border-radius: 8px; overflow-x: auto; margin: 1rem 0; font-family: monospace; font-size: 13.5px; line-height: 1.6;"><code>&lt;script setup lang="ts"&gt;
+import { ref, onMounted } from 'vue';
 
-const headline = ref('')
-const result = ref(null)
-let worker
+const headline = ref('');
+const result = ref&lt;{ label: string; score: number } | null&gt;(null);
+const isLoading = ref(false);
+let worker: Worker;
 
-onMounted(() => {
-  // Initialize worker
-  worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
-  
-  // Listen for results
-  worker.addEventListener('message', (event) => {
-    result.value = event.data[0] // e.g., { label: "POSITIVE", score: 0.99 }
-  })
-})
+onMounted(() =&gt; {
+  worker = new Worker(new URL('./worker.js', import.meta.url), {
+    type: 'module',
+  });
+
+  worker.addEventListener('message', (event) =&gt; {
+    result.value = event.data[0];
+    isLoading.value = false;
+  });
+});
 
 function analyze() {
-  if (headline.value) {
-    result.value = null
-    worker.postMessage({ text: headline.value })
+  if (headline.value &amp;&amp; !isLoading.value) {
+    result.value = null;
+    isLoading.value = true;
+    worker.postMessage({ text: headline.value });
   }
 }
-&lt;/script&gt;
-
-&lt;template&gt;
-  &lt;div&gt;
-    &lt;h2&gt;News Sentiment Analyzer&lt;/h2&gt;
-    &lt;input v-model="headline" placeholder="Paste a news headline..." /&gt;
-    &lt;button @click="analyze"&gt;Analyze&lt;/button&gt;
-    
-    &lt;p v-if="result"&gt;
-      Result: &lt;strong&gt;{{ result.label }}&lt;/strong&gt; ({{ (result.score * 100).toFixed(1) }}%)
-    &lt;/p&gt;
-  &lt;/div&gt;
-&lt;/template&gt;</code></pre>
+&lt;/script&gt;</code></pre>
 
         <p style="margin-top: 2rem;"><strong>Pros & Cons of this Approach</strong></p>
         <ul style="padding-left: 1.5rem; line-height: 1.8; margin-top: 0.5rem; color: #4b5563; font-size: 15px;">
-          <li><strong>Advantages:</strong> Absolute privacy (data never leaves the device), zero API server costs, and
-            it can work completely offline after the initial model download.</li>
-          <li><strong>Disadvantages:</strong> The first page load can be heavy because the browser has to download the
-            ML model (~67MB for quantized models, ~268MB without quantization). It also relies on the user's device
-            memory and CPU, so it's not suitable for large models like GPT.</li>
+          <li><strong>Advantages:</strong> You get absolute privacy because data never leaves the user's device. Also, zero API server costs, and it can work completely offline after the model is downloaded once.</li>
+          <li><strong>Disadvantages:</strong> The very first page load can be a bit heavy since the browser has to download the ML model. Also, it relies heavily on the user's device memory and CPU, so it is not suitable for huge models like ChatGPT.</li>
         </ul>
 
         <p style="margin-top: 2rem;"><strong>Real-World Examples</strong></p>
-        <p>Hugging Face themselves have built working demos using Transformers.js that you can try right now:</p>
+        <p>Hugging Face themselves have built some really good working demos using Transformers.js that you can try right now:</p>
         <ul style="padding-left: 1.5rem; line-height: 1.8; margin-top: 0.5rem; color: #4b5563; font-size: 15px;">
           <li><strong>Whisper Web</strong> — Real-time speech-to-text transcription running fully in the browser. You
             can record audio and it transcribes it locally without sending anything to a server. Try it at <a
@@ -128,11 +117,11 @@ function analyze() {
           <li><strong>Worldline Tech Blog</strong> — Worldline, a major European payments company, published a <a
               href="https://blog.worldline.tech/2026/01/13/transformersjs-intro.html" target="_blank"
               style="color: #2563eb;">tech blog post</a> exploring Transformers.js for browser-side NLP tasks like
-            sentiment analysis — showing industry interest in this approach for handling sensitive data on-device.</li>
+            sentiment analysis — showing huge industry interest in this approach for handling sensitive data on-device.</li>
         </ul>
 
         <p style="margin-top: 2rem;">
-          <strong>Source Code:</strong> <a href="https://github.com/vanand46" target="_blank">Available on my GitHub</a>
+          <strong>Source Code:</strong> <a href="https://github.com/vanand46/sentiment-analysis-transformers-js-vue" target="_blank">Available on my GitHub</a>
         </p>
       </div>
     </div>
