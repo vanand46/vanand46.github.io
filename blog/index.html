@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
   <title>Blog — Anand V</title>
   <meta name="description" content="Blog by Anand V — Articles on AI, Data Science, Full-Stack Engineering, and building intelligent web applications." />
   <meta property="og:title" content="Blog — Anand V" />
@@ -11,7 +15,7 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -42,6 +46,23 @@
   <section class="container">
     <div class="blog-grid">
 
+      <a href="nodejs-typescript-project-setup-guide/" class="blog-card fade-in" id="post-ts-setup-guide">
+        <div class="blog-card__image">
+          <span class="blog-card__image-icon">⚙️</span>
+        </div>
+        <div class="blog-card__content">
+          <div class="blog-card__meta">
+            <span class="blog-card__tag">Node.js · TypeScript</span>
+            <span class="blog-card__date">December 2026</span>
+          </div>
+          <h2 class="blog-card__title">Configuring TypeScript for Modern Node.js Backends</h2>
+          <p class="blog-card__excerpt">
+            A setting-by-setting breakdown of the essential tsconfig.json compiler options for modern Node.js and TypeScript backends.
+          </p>
+          <span class="blog-card__read">Read article →</span>
+        </div>
+      </a>
+
       <a href="sentiment-analysis-transformers-js-vue/" class="blog-card fade-in" id="post-sentiment-analysis">
         <div class="blog-card__image">
           <span class="blog-card__image-icon">🧠</span>
@@ -70,12 +91,6 @@
     </div>
   </footer>
 
-  <script>
-    // Fade-in on scroll
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('is-visible'); });
-    }, { threshold: 0.1 });
-    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
-  </script>
+  <script src="blog.js"></script>
 </body>
 </html>

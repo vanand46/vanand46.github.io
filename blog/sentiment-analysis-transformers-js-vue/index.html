@@ -4,6 +4,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
   <title>Sentiment Analysis on News Using Transformers.js in Vue — Anand V</title>
   <meta name="description"
     content="A simple project on news sentiment analysis using Transformers.js and Vue.js directly in the browser." />
@@ -11,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-    rel="stylesheet" />
+    rel="stylesheet" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="../style.css" />
 </head>
 
@@ -31,7 +35,7 @@
 
   <!-- ARTICLE HEADER -->
   <header class="article-header">
-    <div class="container" style="max-width: 720px;">
+    <div class="container">
       <div class="article__breadcrumb">
         <a href="../">Blog</a>
         <span>›</span>
@@ -48,15 +52,14 @@
 
   <!-- ARTICLE BODY -->
   <main class="article-body">
-    <div class="container" style="max-width: 720px;">
+    <div class="container">
       <div class="article-content">
         <p>Hello everyone! Today we will learn how to run a sentiment analysis ML model completely inside the browser using
           <strong>Transformers.js</strong> and <strong>Vue.js</strong>. So basically, there is no backend, no API keys needed, and absolutely no server costs. We are also using a Web Worker so that our Vue UI remains smooth and does not freeze while the model is processing the news headlines.</p>
 
-        <p style="margin-top: 2rem;"><strong>1. Setting up our Web Worker (worker.js)</strong></p>
+        <p class="article-section-label"><strong>1. Setting up our Web Worker (worker.js)</strong></p>
         <p>First, we need to create a worker file. What we are doing here is downloading the Hugging Face model and passing our text to it.</p>
-        <pre
-          style="background: #1f2937; color: #e5e7eb; padding: 1rem; border-radius: 8px; overflow-x: auto; margin: 1rem 0; font-family: monospace; font-size: 13.5px; line-height: 1.6;"><code>import { pipeline } from '@huggingface/transformers';
+        <pre><code>import { pipeline } from '@huggingface/transformers';
 
 let classifier = await pipeline(
   'sentiment-analysis',
@@ -68,10 +71,9 @@ self.addEventListener('message', async (event) => {
   self.postMessage(result);
 });</code></pre>
 
-        <p style="margin-top: 2rem;"><strong>2. Creating the Vue.js UI (App.vue)</strong></p>
+        <p class="article-section-label"><strong>2. Creating the Vue.js UI (App.vue)</strong></p>
         <p>Next, we will build our UI. Please note that we are using <code>import.meta.url</code> and <code>type: 'module'</code> so that Vite bundles our worker properly and supports ES module imports inside the worker. We have also added a nice loader and strict TypeScript typings!</p>
-        <pre
-          style="background: #1f2937; color: #e5e7eb; padding: 1rem; border-radius: 8px; overflow-x: auto; margin: 1rem 0; font-family: monospace; font-size: 13.5px; line-height: 1.6;"><code>&lt;script setup lang="ts"&gt;
+        <pre><code>&lt;script setup lang="ts"&gt;
 import { ref, onMounted } from 'vue';
 
 const headline = ref('');
@@ -99,29 +101,27 @@ function analyze() {
 }
 &lt;/script&gt;</code></pre>
 
-        <p style="margin-top: 2rem;"><strong>Pros & Cons of this Approach</strong></p>
-        <ul style="padding-left: 1.5rem; line-height: 1.8; margin-top: 0.5rem; color: #4b5563; font-size: 15px;">
+        <p class="article-section-label"><strong>Pros &amp; Cons of this Approach</strong></p>
+        <ul class="article-inline-list">
           <li><strong>Advantages:</strong> You get absolute privacy because data never leaves the user's device. Also, zero API server costs, and it can work completely offline after the model is downloaded once.</li>
           <li><strong>Disadvantages:</strong> The very first page load can be a bit heavy since the browser has to download the ML model. Also, it relies heavily on the user's device memory and CPU, so it is not suitable for huge models like ChatGPT.</li>
         </ul>
 
-        <p style="margin-top: 2rem;"><strong>Real-World Examples</strong></p>
+        <p class="article-section-label"><strong>Real-World Examples</strong></p>
         <p>Hugging Face themselves have built some really good working demos using Transformers.js that you can try right now:</p>
-        <ul style="padding-left: 1.5rem; line-height: 1.8; margin-top: 0.5rem; color: #4b5563; font-size: 15px;">
+        <ul class="article-inline-list">
           <li><strong>Whisper Web</strong> — Real-time speech-to-text transcription running fully in the browser. You
             can record audio and it transcribes it locally without sending anything to a server. Try it at <a
-              href="https://huggingface.co/spaces/Xenova/whisper-web" target="_blank"
-              style="color: #2563eb;">huggingface.co/spaces/Xenova/whisper-web</a></li>
+              href="https://huggingface.co/spaces/Xenova/whisper-web" target="_blank" rel="noopener noreferrer">huggingface.co/spaces/Xenova/whisper-web</a></li>
           <li><strong>Browser Background Removal</strong> — Using the RMBG model by BRIA AI, developers have built tools
             that remove image backgrounds directly in the browser without uploading photos to any cloud server.</li>
           <li><strong>Worldline Tech Blog</strong> — Worldline, a major European payments company, published a <a
-              href="https://blog.worldline.tech/2026/01/13/transformersjs-intro.html" target="_blank"
-              style="color: #2563eb;">tech blog post</a> exploring Transformers.js for browser-side NLP tasks like
+              href="https://blog.worldline.tech/2026/01/13/transformersjs-intro.html" target="_blank" rel="noopener noreferrer">tech blog post</a> exploring Transformers.js for browser-side NLP tasks like
             sentiment analysis — showing huge industry interest in this approach for handling sensitive data on-device.</li>
         </ul>
 
-        <p style="margin-top: 2rem;">
-          <strong>Source Code:</strong> <a href="https://github.com/vanand46/sentiment-analysis-transformers-js-vue" target="_blank">Available on my GitHub</a>
+        <p class="article-section-label">
+          <strong>Source Code:</strong> <a href="https://github.com/vanand46/sentiment-analysis-transformers-js-vue" target="_blank" rel="noopener noreferrer">Available on my GitHub</a>
         </p>
       </div>
     </div>

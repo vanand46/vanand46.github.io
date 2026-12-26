@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <title>Configuring TypeScript for Modern Node.js Backends | Anand V</title>
+  <meta name="description"
+    content="A clear, setting-by-setting guide to configuring TypeScript for modern Node.js backends with practical examples." />
+  <meta property="og:title" content="Configuring TypeScript for Modern Node.js Backends" />
+  <meta property="og:description"
+    content="Every essential tsconfig.json compiler option explained with clear examples for modern Node.js backends." />
+  <meta property="og:type" content="article" />
+  <meta name="keywords" content="tsconfig.json, TypeScript, Node.js, Backend, Configuration" />
+  <meta name="theme-color" content="#0b0f17" />
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="../style.css" />
+</head>
+
+<body>
+
+  <div class="reading-progress" id="readingProgress"></div>
+
+  <!-- NAVIGATION -->
+  <nav class="nav" id="nav">
+    <div class="container nav__inner">
+      <a href="../../" class="nav__logo">AV</a>
+      <ul class="nav__links">
+        <li><a href="../../">Portfolio</a></li>
+        <li><a href="../" class="active">Blog</a></li>
+        <li><a href="../../#contact">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- ARTICLE HEADER -->
+  <header class="article-header">
+    <div class="container">
+      <div class="article__breadcrumb">
+        <a href="../">Blog</a>
+        <span>›</span>
+        <span>TypeScript</span>
+      </div>
+      <span class="article__tag">Node.js · TypeScript</span>
+      <h1 class="article__title">Configuring TypeScript for Modern Node.js Backends</h1>
+      <p class="article__subtitle">
+        A simple, line-by-line guide to the important <code>tsconfig.json</code> settings you actually need for Node.js and TypeScript projects, with easy examples.
+      </p>
+      <div class="article__meta">
+        <span class="article__meta-item">December 26, 2026</span>
+        <span class="article__meta-divider"></span>
+        <span class="article__meta-item">Anand V</span>
+        <span class="article__meta-divider"></span>
+        <span class="article__meta-item">4 min read</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ARTICLE BODY -->
+  <main class="article-body">
+    <div class="container">
+      <article class="article-content">
+
+        <p>
+          When you start a new Node.js + TypeScript project, the <code>tsconfig.json</code> file can look a bit confusing at first. There are so many options, and honestly, you do not need most of them on day one.
+        </p>
+        <p>
+          Below is a clean, practical <code>tsconfig.json</code> that works nicely for most modern Node.js backends. Let us go through each line in simple words.
+        </p>
+
+        <h2 id="configuration">The <code>tsconfig.json</code> File</h2>
+        <div class="code-header"><span>tsconfig.json</span><span>JSON</span></div>
+        <pre><code>{
+  <span class="token-attr">"compilerOptions"</span>: {
+    <span class="token-attr">"target"</span>: <span class="token-string">"es2024"</span>,
+    <span class="token-attr">"module"</span>: <span class="token-string">"NodeNext"</span>,
+    <span class="token-attr">"moduleResolution"</span>: <span class="token-string">"NodeNext"</span>,
+    <span class="token-attr">"strict"</span>: <span class="token-keyword">true</span>,
+    <span class="token-attr">"noUncheckedIndexedAccess"</span>: <span class="token-keyword">true</span>,
+    <span class="token-attr">"skipLibCheck"</span>: <span class="token-keyword">true</span>,
+    <span class="token-attr">"rootDir"</span>: <span class="token-string">"src"</span>,
+    <span class="token-attr">"outDir"</span>: <span class="token-string">"dist"</span>
+  },
+  <span class="token-attr">"include"</span>: [<span class="token-string">"src"</span>]
+}</code></pre>
+
+        <h2 id="breakdown">What Each Setting Actually Does</h2>
+
+        <ol>
+          <li>
+            <strong><code>"target": "es2024"</code>: Which JavaScript version to generate</strong>
+            <ul>
+              <li>Browsers and Node.js cannot run TypeScript directly. They only understand JavaScript. This setting tells TypeScript which version of JavaScript to convert your code into.</li>
+              <li><strong>Small tip:</strong> TypeScript does not automatically add missing features to older Node.js versions. So sticking to <code>"es2022"</code> or <code>"es2024"</code> is safer on LTS Node.js versions than jumping to <code>"es2026"</code> before Node supports it.</li>
+            </ul>
+          </li>
+
+          <li>
+            <strong><code>"module": "NodeNext"</code> &amp; <code>"moduleResolution": "NodeNext"</code>: How files import each other</strong>
+            <ul>
+              <li>This simply tells TypeScript: <em>"Follow the same import rules that modern Node.js uses."</em></li>
+              <li>Because of this, you should add <code>.js</code> at the end of relative imports. Do not worry, even though your source file is <code>auth.ts</code>, after compiling it becomes <code>auth.js</code>, and Node.js looks for that file at runtime:</li>
+            </ul>
+            <div class="code-header code-header--spaced"><span>src/index.ts</span><span>TypeScript</span></div>
+            <pre><code><span class="token-keyword">import</span> { loginUser } <span class="token-keyword">from</span> <span class="token-string">"./auth.js"</span>;</code></pre>
+          </li>
+
+          <li>
+            <strong><code>"strict": true</code>: Turn on proper safety checks</strong>
+            <ul>
+              <li>This is the main reason we use TypeScript in the first place. It turns on core checks like stopping implicit <code>any</code> and making sure you handle <code>null</code> or <code>undefined</code> properly.</li>
+              <li>Instead of your app crashing when a user hits your API, TypeScript catches the mistake right in your editor:</li>
+            </ul>
+            <div class="code-header code-header--spaced"><span>Example</span><span>TypeScript</span></div>
+            <pre><code><span class="token-keyword">function</span> <span class="token-function">greet</span>(name: <span class="token-keyword">string</span>) {
+  <span class="token-keyword">return</span> <span class="token-string">"Hello "</span> + name.<span class="token-function">toUpperCase</span>();
+}
+
+<span class="token-function">greet</span>(<span class="token-keyword">null</span>); <span class="token-comment">// ❌ TypeScript stops you here instead of crashing later</span></code></pre>
+          </li>
+
+          <li>
+            <strong><code>"noUncheckedIndexedAccess": true</code>: Safe array and object lookups</strong>
+            <ul>
+              <li>Whenever you pick an item by index (like <code>users[2]</code>) or by key (like <code>obj[key]</code>), that item might not exist. This option tells TypeScript to treat it as <code>value | undefined</code> so you remember to check it first:</li>
+            </ul>
+            <div class="code-header code-header--spaced"><span>Example</span><span>TypeScript</span></div>
+            <pre><code><span class="token-keyword">const</span> users = [<span class="token-string">"Rahul"</span>, <span class="token-string">"Anjali"</span>];
+<span class="token-keyword">const</span> thirdUser = users[<span class="token-number">2</span>]; <span class="token-comment">// Type is `string | undefined`</span>
+
+<span class="token-keyword">if</span> (thirdUser) {
+  console.<span class="token-function">log</span>(thirdUser.<span class="token-function">toUpperCase</span>()); <span class="token-comment">// ✅ Safe now!</span>
+}</code></pre>
+          </li>
+
+          <li>
+            <strong><code>"skipLibCheck": true</code>: Faster builds without random library errors</strong>
+            <ul>
+              <li>Your <code>node_modules/</code> folder has hundreds of type definition (<code>.d.ts</code>) files written by third-party package authors. This setting tells TypeScript to skip re-checking those files, which makes builds faster and saves you from fixing errors that are not even in your code.</li>
+            </ul>
+          </li>
+
+          <li>
+            <strong><code>"rootDir": "src"</code>, <code>"outDir": "dist"</code>, &amp; <code>"include": ["src"]</code>: Keep code clean and separate</strong>
+            <ul>
+              <li>These three settings tell TypeScript where to read your <code>.ts</code> files from (<code>src/</code>) and where to put the final compiled <code>.js</code> files (<code>dist/</code>):</li>
+            </ul>
+            <div class="code-header code-header--spaced"><span>Project Structure</span><span>text</span></div>
+            <pre><code>my-project/
+├── src/
+│   └── index.ts      &lt;-- Your TypeScript code
+└── dist/
+    └── index.js      &lt;-- Compiled JavaScript for running in production</code></pre>
+          </li>
+        </ol>
+
+        <div class="callout callout--tip">
+          <span class="callout__icon">💡</span>
+          <div>
+            <strong>Quick tip:</strong> Once this file is in place, you can run <code>npx tsc</code> to generate the <code>dist/</code> folder. Also keep <code>dist/</code> in your <code>.gitignore</code> so only your clean source code goes to Git.
+          </div>
+        </div>
+
+      </article>
+    </div>
+  </main>
+
+  <!-- ARTICLE FOOTER -->
+  <footer class="article-footer">
+    <div class="container">
+      <div class="article-footer__tags">
+        <div class="article-footer__tags-label">Tags</div>
+        <div class="tags">
+          <span class="tag tag--blue">TypeScript</span>
+          <span class="tag tag--green">Node.js</span>
+          <span class="tag tag--purple">tsconfig.json</span>
+          <span class="tag">Backend</span>
+        </div>
+      </div>
+      <div class="article-footer__cta">
+        <div class="article-footer__cta-text">
+          <h3>Found this helpful?</h3>
+          <p>Check out more articles on Full-Stack Engineering, TypeScript, and AI.</p>
+        </div>
+        <a href="../" class="btn btn--fill btn--sm">← Back to Blog</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SITE FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <p>Built by <strong>Anand V</strong> · Full-Stack Engineer &amp; AI Enthusiast</p>
+    </div>
+  </footer>
+
+  <script src="../blog.js"></script>
+</body>
+
+</html>

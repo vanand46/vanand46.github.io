@@ -12,7 +12,6 @@ A premium dark-themed portfolio showcasing:
 
 - **13+ years** of full-stack engineering experience (React, Angular, Vue.js)
 - **AI & Data Science** learning journey at IIM Kozhikode
-- **Capstone Project** — AI-Based Land E-Survey Using Satellite for Kerala Government
 - Work experience across 5 companies (Financial.com, IQVIA, Baker Hughes, Knowledge Lens, Amrita)
 
 ## Tech Stack
