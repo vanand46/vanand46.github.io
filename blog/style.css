@@ -153,6 +153,13 @@ img { max-width: 100%; height: auto; }
   font-size: 4rem;
   z-index: 1;
 }
+.blog-card__image-icon--text {
+  font-family: var(--font-mono);
+  font-size: 2.25rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--blue);
+}
 .blog-card__image::after {
   content: '';
   position: absolute;

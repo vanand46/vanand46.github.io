@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+  <title>Server-Sent Events (SSE) with Node.js, Express, and TypeScript | Anand V</title>
+  <meta name="description"
+    content="A short, practical guide to Server-Sent Events (SSE) using Node.js, Express, and TypeScript, with client examples and testing tips." />
+  <meta property="og:title" content="Server-Sent Events (SSE) with Node.js, Express, and TypeScript" />
+  <meta property="og:description"
+    content="Build one-way live HTTP streams in Express and TypeScript, handle cleanup safely, and consume events with EventSource or fetch()." />
+  <meta property="og:type" content="article" />
+  <meta name="keywords" content="SSE, Server-Sent Events, Node.js, Express, TypeScript, EventSource, ReadableStream" />
+  <meta name="theme-color" content="#0b0f17" />
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="../style.css" />
+</head>
+
+<body>
+
+  <div class="reading-progress" id="readingProgress"></div>
+
+  <!-- NAVIGATION -->
+  <nav class="nav" id="nav">
+    <div class="container nav__inner">
+      <a href="../../" class="nav__logo">AV</a>
+      <ul class="nav__links">
+        <li><a href="../../">Portfolio</a></li>
+        <li><a href="../" class="active">Blog</a></li>
+        <li><a href="../../#contact">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- ARTICLE HEADER -->
+  <header class="article-header">
+    <div class="container">
+      <div class="article__breadcrumb">
+        <a href="../">Blog</a>
+        <span>›</span>
+        <span>Node.js</span>
+      </div>
+      <span class="article__tag">Node.js · Express · TypeScript</span>
+      <h1 class="article__title">Server-Sent Events (SSE) with Node.js, Express, and TypeScript</h1>
+      <p class="article__subtitle">
+        A practical guide to pushing one-way live updates over standard HTTP, with Express server code, safe cleanup, client consumption examples, and a quick curl test.
+      </p>
+      <div class="article__meta">
+        <span class="article__meta-item">December 28, 2026</span>
+        <span class="article__meta-divider"></span>
+        <span class="article__meta-item">Anand V</span>
+        <span class="article__meta-divider"></span>
+        <span class="article__meta-item">4 min read</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ARTICLE BODY -->
+  <main class="article-body">
+    <div class="container">
+      <article class="article-content">
+
+        <p>
+          Server-Sent Events (SSE) is a simple way to push live updates from a server to a client over a standard HTTP connection. The client opens one request, and the server keeps the response open to send events whenever new data is ready.
+        </p>
+        <p>
+          It is one-way communication only: server to client. Common uses include LLM token streaming, live job or order status updates, and real-time dashboards where the client does not send frequent messages back.
+        </p>
+
+        <h2 id="sse-vs-websocket">SSE vs WebSocket</h2>
+        <p>
+          When updates flow only from the server to the client, SSE is usually simpler to build and maintain than WebSockets.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>SSE</th>
+                <th>WebSocket</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Direction</strong></td>
+                <td>One-way (server to client)</td>
+                <td>Two-way (full duplex)</td>
+              </tr>
+              <tr>
+                <td><strong>Protocol</strong></td>
+                <td>Standard HTTP/HTTPS</td>
+                <td><code>ws://</code> or <code>wss://</code></td>
+              </tr>
+              <tr>
+                <td><strong>Auto-reconnect</strong></td>
+                <td>Built into <code>EventSource</code></td>
+                <td>Manual implementation</td>
+              </tr>
+              <tr>
+                <td><strong>Binary support</strong></td>
+                <td>Text only (UTF-8)</td>
+                <td>Text and binary</td>
+              </tr>
+              <tr>
+                <td><strong>When to pick</strong></td>
+                <td>LLM streams, status feeds, dashboards</td>
+                <td>Chat apps, multiplayer games, live editors</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="wire-format">SSE Wire Format</h2>
+        <p>
+          SSE sends plain UTF-8 text over the open HTTP stream. Each event consists of named fields followed by a blank line.
+        </p>
+
+        <div class="code-header"><span>Wire format</span><span>text</span></div>
+        <pre><code>event: tick
+data: {"count":1,"time":"2026-12-28T17:20:00.000Z"}
+
+</code></pre>
+
+        <p>
+          The double newline (<code>\n\n</code>) matters because it marks the end of an event. Without that blank line, the client keeps buffering and does not dispatch the message.
+        </p>
+
+        <h2 id="server-example">Server Example (Express and TypeScript)</h2>
+        <p>
+          Below is a minimal <code>GET /api/stream</code> endpoint. It sets the SSE headers, flushes them right away, sends an initial <code>status</code> event, and emits a <code>tick</code> event every second.
+        </p>
+
+        <div class="code-header"><span>src/server.ts</span><span>TypeScript</span></div>
+        <pre><code><span class="token-keyword">import</span> express, { Request, Response } <span class="token-keyword">from</span> <span class="token-string">"express"</span>;
+
+<span class="token-keyword">const</span> app = <span class="token-function">express</span>();
+
+<span class="token-keyword">function</span> <span class="token-function">sendEvent</span>(
+  res: Response,
+  event: <span class="token-keyword">string</span>,
+  data: Record&lt;<span class="token-keyword">string</span>, <span class="token-keyword">unknown</span>&gt;
+): <span class="token-keyword">void</span> {
+  res.<span class="token-function">write</span>(<span class="token-string">`event: ${event}\n`</span>);
+  res.<span class="token-function">write</span>(<span class="token-string">`data: ${JSON.stringify(data)}\n\n`</span>);
+}
+
+app.<span class="token-function">get</span>(<span class="token-string">"/api/stream"</span>, (_req: Request, res: Response) =&gt; {
+  res.<span class="token-function">setHeader</span>(<span class="token-string">"Content-Type"</span>, <span class="token-string">"text/event-stream; charset=utf-8"</span>);
+  res.<span class="token-function">setHeader</span>(<span class="token-string">"Cache-Control"</span>, <span class="token-string">"no-cache, no-transform"</span>);
+  res.<span class="token-function">setHeader</span>(<span class="token-string">"Connection"</span>, <span class="token-string">"keep-alive"</span>);
+  res.<span class="token-function">setHeader</span>(<span class="token-string">"X-Accel-Buffering"</span>, <span class="token-string">"no"</span>);
+  res.<span class="token-function">flushHeaders</span>();
+
+  <span class="token-keyword">const</span> controller = <span class="token-keyword">new</span> <span class="token-function">AbortController</span>();
+  <span class="token-keyword">const</span> { signal } = controller;
+
+  <span class="token-function">sendEvent</span>(res, <span class="token-string">"status"</span>, { state: <span class="token-string">"connected"</span> });
+
+  <span class="token-keyword">let</span> count = <span class="token-number">0</span>;
+  <span class="token-keyword">const</span> timer = <span class="token-function">setInterval</span>(() =&gt; {
+    <span class="token-keyword">if</span> (signal.aborted) <span class="token-keyword">return</span>;
+    count += <span class="token-number">1</span>;
+    <span class="token-function">sendEvent</span>(res, <span class="token-string">"tick"</span>, { count, time: <span class="token-keyword">new</span> <span class="token-function">Date</span>().<span class="token-function">toISOString</span>() });
+  }, <span class="token-number">1000</span>);
+
+  signal.<span class="token-function">addEventListener</span>(
+    <span class="token-string">"abort"</span>,
+    () =&gt; {
+      <span class="token-function">clearInterval</span>(timer);
+      <span class="token-keyword">if</span> (!res.writableEnded) res.<span class="token-function">end</span>();
+    },
+    { once: <span class="token-keyword">true</span> }
+  );
+
+  res.<span class="token-function">on</span>(<span class="token-string">"close"</span>, () =&gt; {
+    <span class="token-keyword">if</span> (!res.writableEnded) {
+      controller.<span class="token-function">abort</span>();
+    }
+  });
+});
+
+app.<span class="token-function">listen</span>(<span class="token-number">3000</span>, () =&gt; {
+  console.<span class="token-function">log</span>(<span class="token-string">"SSE server running on http://localhost:3000"</span>);
+});</code></pre>
+
+        <p>
+          <strong>Note on headers and buffering:</strong> <code>X-Accel-Buffering: no</code> stops Nginx from holding back small chunks, and <code>res.flushHeaders()</code> opens the stream immediately. Adding <code>no-transform</code> helps prevent compression middleware from buffering events. AWS ALB does not use <code>X-Accel-Buffering</code> and has a default 60-second idle timeout, so quiet streams should send periodic comment lines like <code>: ping\n\n</code>. If you serve HTTP/2 directly from Node.js without a proxy, omit <code>Connection: keep-alive</code> because HTTP/2 forbids it.
+        </p>
+        <p>
+          <strong>Note on cleanup:</strong> Tying disconnect handling to an <code>AbortController</code> gives you one signal to pass into timers, database cursors, or upstream LLM <code>fetch()</code> calls. In Node.js 16+, prefer <code>res.on("close")</code> with <code>!res.writableEnded</code> over <code>req.on("close")</code>, because <code>req.on("close")</code> can fire early once middleware finishes reading the request body.
+        </p>
+
+        <h2 id="client-examples">How to Consume SSE on the Client</h2>
+
+        <h3>1. Built-in <code>EventSource</code> API</h3>
+        <p>
+          For public endpoints or cookie-based auth, <code>EventSource</code> handles stream parsing and automatic reconnection on temporary network drops.
+        </p>
+
+        <div class="code-header"><span>client-eventsource.ts</span><span>TypeScript</span></div>
+        <pre><code><span class="token-keyword">const</span> source = <span class="token-keyword">new</span> <span class="token-function">EventSource</span>(<span class="token-string">"/api/stream"</span>);
+
+source.<span class="token-function">addEventListener</span>(<span class="token-string">"status"</span>, (event: Event) =&gt; {
+  <span class="token-keyword">const</span> data = JSON.<span class="token-function">parse</span>((event <span class="token-keyword">as</span> MessageEvent&lt;<span class="token-keyword">string</span>&gt;).data);
+  console.<span class="token-function">log</span>(<span class="token-string">"Status:"</span>, data);
+});
+
+source.<span class="token-function">addEventListener</span>(<span class="token-string">"tick"</span>, (event: Event) =&gt; {
+  <span class="token-keyword">const</span> data = JSON.<span class="token-function">parse</span>((event <span class="token-keyword">as</span> MessageEvent&lt;<span class="token-keyword">string</span>&gt;).data);
+  console.<span class="token-function">log</span>(<span class="token-string">"Tick:"</span>, data);
+});
+
+source.<span class="token-function">addEventListener</span>(<span class="token-string">"error"</span>, () =&gt; {
+  <span class="token-keyword">if</span> (source.readyState === EventSource.CLOSED) {
+    console.<span class="token-function">log</span>(<span class="token-string">"Stream closed. Not reconnecting."</span>);
+  } <span class="token-keyword">else</span> {
+    console.<span class="token-function">log</span>(<span class="token-string">"Connection lost. Browser will try to reconnect."</span>);
+  }
+});</code></pre>
+
+        <h3>2. Using <code>fetch()</code> for Protected APIs</h3>
+        <p>
+          <code>EventSource</code> cannot send custom headers like <code>Authorization: Bearer &lt;token&gt;</code>. For protected endpoints, use <code>fetch()</code> with a <code>ReadableStream</code> and check <code>res.ok</code> before reading frames.
+        </p>
+
+        <div class="code-header"><span>client-fetch.ts</span><span>TypeScript</span></div>
+        <pre><code><span class="token-keyword">async function</span> <span class="token-function">streamWithAuth</span>(
+  token: <span class="token-keyword">string</span>,
+  signal?: AbortSignal
+): Promise&lt;<span class="token-keyword">void</span>&gt; {
+  <span class="token-keyword">const</span> res = <span class="token-keyword">await</span> <span class="token-function">fetch</span>(<span class="token-string">"/api/stream"</span>, {
+    headers: { Authorization: <span class="token-string">`Bearer ${token}`</span> },
+    signal,
+  });
+
+  <span class="token-keyword">if</span> (!res.ok) {
+    <span class="token-keyword">throw new</span> <span class="token-function">Error</span>(<span class="token-string">`Request failed with status ${res.status}`</span>);
+  }
+
+  <span class="token-keyword">const</span> contentType = res.headers.<span class="token-function">get</span>(<span class="token-string">"content-type"</span>) ?? <span class="token-string">""</span>;
+  <span class="token-keyword">if</span> (!contentType.<span class="token-function">includes</span>(<span class="token-string">"text/event-stream"</span>)) {
+    <span class="token-keyword">throw new</span> <span class="token-function">Error</span>(<span class="token-string">"Expected an event-stream response"</span>);
+  }
+
+  <span class="token-keyword">if</span> (!res.body) {
+    <span class="token-keyword">throw new</span> <span class="token-function">Error</span>(<span class="token-string">"Stream body is missing"</span>);
+  }
+
+  <span class="token-keyword">const</span> reader = res.body.<span class="token-function">getReader</span>();
+  <span class="token-keyword">const</span> decoder = <span class="token-keyword">new</span> <span class="token-function">TextDecoder</span>();
+  <span class="token-keyword">let</span> buffer = <span class="token-string">""</span>;
+
+  <span class="token-keyword">while</span> (<span class="token-keyword">true</span>) {
+    <span class="token-keyword">const</span> { value, done } = <span class="token-keyword">await</span> reader.<span class="token-function">read</span>();
+    <span class="token-keyword">if</span> (done) <span class="token-keyword">break</span>;
+
+    buffer += decoder.<span class="token-function">decode</span>(value, { stream: <span class="token-keyword">true</span> });
+    <span class="token-keyword">const</span> frames = buffer.<span class="token-function">split</span>(<span class="token-string">/\r?\n\r?\n/</span>);
+    buffer = frames.<span class="token-function">pop</span>() ?? <span class="token-string">""</span>;
+
+    <span class="token-keyword">for</span> (<span class="token-keyword">const</span> frame <span class="token-keyword">of</span> frames) {
+      <span class="token-keyword">if</span> (!frame.<span class="token-function">trim</span>() || frame.<span class="token-function">startsWith</span>(<span class="token-string">":"</span>)) <span class="token-keyword">continue</span>;
+      console.<span class="token-function">log</span>(<span class="token-string">"Event frame:"</span>, frame);
+    }
+  }
+}</code></pre>
+
+        <p>
+          <strong>Note:</strong> This snippet logs raw event frames and skips heartbeat comments. In a production app, parse the <code>event:</code> and <code>data:</code> lines inside each frame and add your own retry logic, because <code>fetch()</code> does not auto-reconnect.
+        </p>
+
+        <h2 id="quick-testing-tip">Quick Testing Tip</h2>
+        <p>
+          Test your stream directly from the terminal using <code>curl</code>:
+        </p>
+
+        <div class="code-header"><span>Terminal</span><span>bash</span></div>
+        <pre><code>curl -N http://localhost:3000/api/stream</code></pre>
+
+        <p>
+          The <code>-N</code> flag disables output buffering in <code>curl</code>. Without it, events may sit in a buffer and print in batches instead of arriving one by one.
+        </p>
+
+        <h2 id="summary">Summary</h2>
+        <ul>
+          <li>Use SSE when live updates flow only from server to client over standard HTTP.</li>
+          <li>Flush headers early, prevent proxy buffering with <code>X-Accel-Buffering: no</code> and <code>no-transform</code>, and clean up work using <code>res.on("close")</code> with an <code>AbortController</code>.</li>
+          <li>Use <code>EventSource</code> for simple auto-reconnecting streams, and <code>fetch()</code> with <code>ReadableStream</code> when you need custom headers like bearer tokens.</li>
+        </ul>
+
+      </article>
+    </div>
+  </main>
+
+  <!-- ARTICLE FOOTER -->
+  <footer class="article-footer">
+    <div class="container">
+      <div class="article-footer__tags">
+        <div class="article-footer__tags-label">Tags</div>
+        <div class="tags">
+          <span class="tag tag--green">Node.js</span>
+          <span class="tag tag--blue">Express</span>
+          <span class="tag tag--purple">TypeScript</span>
+          <span class="tag">SSE</span>
+        </div>
+      </div>
+      <div class="article-footer__cta">
+        <div class="article-footer__cta-text">
+          <h3>Found this helpful?</h3>
+          <p>Check out more articles on Full-Stack Engineering, TypeScript, and AI.</p>
+        </div>
+        <a href="../" class="btn btn--fill btn--sm">← Back to Blog</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SITE FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <p>Built by <strong>Anand V</strong> · Full-Stack Engineer &amp; AI Enthusiast</p>
+    </div>
+  </footer>
+
+  <script src="../blog.js"></script>
+</body>
+
+</html>
